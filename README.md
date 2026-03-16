@@ -185,9 +185,6 @@ Se eligió **index.js** como archivo principal por ser una convención común en
 Se configuraron los scripts `npm start` y `npm run dev` en *package.json*.
 `npm start` ejecuta la aplicación con Node.js en modo estándar, mientras que `npm run dev` utiliza **nodemon** para reiniciar automáticamente el servidor durante el desarrollo.
 
-**Scripts de ejecución**
-Se configuraron los scripts npm start y npm run dev en package.json.
-npm start ejecuta la aplicación con Node.js en modo estándar, mientras que npm run dev utiliza nodemon para reiniciar automáticamente el servidor durante el desarrollo.
 
 **Uso de la carpeta /public**
 Se utilizó la carpeta **/public** para servir archivos estáticos mediante `express.static()`. Esto permite entregar recursos como HTML directamente al navegador y mantener separada la lógica del servidor del contenido del cliente.
