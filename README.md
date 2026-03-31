@@ -189,4 +189,195 @@ Se configuraron los scripts `npm start` y `npm run dev` en *package.json*.
 **Uso de la carpeta /public**
 Se utilizó la carpeta **/public** para servir archivos estáticos mediante `express.static()`. Esto permite entregar recursos como HTML directamente al navegador y mantener separada la lógica del servidor del contenido del cliente.
 
+Segunda parte del trabajo, modulo 7 
+
+# Tecnologías utilizadas
+
+- Node.js
+- Express
+- PostgreSQL
+- Sequelize
+- dotenv
+- nodemon
+
+Cliente de conexión
+
+Se utilizó el paquete pg porque es el cliente oficial para conectar Node.js con PostgreSQL. Permite manejar pools de conexión y ejecutar consultas SQL de forma eficiente.
+
+Protección de datos sensibles
+
+Las credenciales de la base de datos se almacenan en un archivo .env, evitando que datos sensibles se incluyan en el código fuente o repositorio público.
+
+Base de datos
+
+Este proyecto se conecta a una base de datos relacional utilizando PostgreSQL y el ORM Sequelize.
+
+La conexión se configura en la carpeta:
+
+config/
+
+Las credenciales de conexión se almacenan en un archivo .env para proteger información sensible.
+
+Ejemplo:
+
+DB_NAME=nombre_base_datos
+DB_USER=usuario
+DB_PASS=contraseña
+DB_HOST=localhost
+DB_DIALECT=postgres
+PORT=3000
+Este archivo no se incluye en el repositorio por motivos de seguridad.
+
+Al iniciar el servidor, Sequelize sincroniza los modelos con la base de datos para crear las tablas necesarias.
+
+# Creación de la base de datos
+
+Antes de ejecutar el proyecto es necesario crear una base de datos en PostgreSQL.
+
+Ejemplo usando psql:
+
+CREATE DATABASE gestion_usuarios;
+
+Modelos
+
+Se definieron los siguientes modelos utilizando Sequelize:
+
+Usuario
+
+Representa a los usuarios del sistema.
+
+Campos principales:
+
+id
+nombre
+email
+password
+Pedido
+
+Representa los pedidos realizados por los usuarios.
+
+Campos principales:
+
+
+id
+producto
+precio
+usuarioId (clave foránea)
+
+Se implementó una relación uno a muchos entre usuarios y pedidos.
+
+Un usuario puede tener muchos pedidos.
+
+Usuario.hasMany(Pedido, {
+  foreignKey: "usuarioId"
+});
+
+Cada pedido pertenece a un usuario.
+
+Pedido.belongsTo(Usuario, {
+  foreignKey: "usuarioId"
+});
+
+Esto permite consultar usuarios junto con sus pedidos utilizando include.
+
+# Pruebas de la API
+
+Las rutas del servidor pueden probarse utilizando herramientas como:
+
+Postman
+Thunder Client (VS Code)
+Insomnia
+
+Ejemplo de creación de usuario con pedido:
+
+POST /usuarios-transaccion
+
+{
+  "nombre": "Carlos",
+  "email": "carlos@example.com",
+  "password": "123456",
+  "producto": "Laptop",
+  "precio": 1500
+}
+
+Operaciones CRUD
+
+El backend implementa operaciones completas de creación, lectura, actualización y eliminación de usuarios.
+
+Obtener usuarios
+GET /usuarios
+
+Devuelve la lista de usuarios registrados.
+
+Crear usuario con pedido (transacción)
+POST /usuarios-transaccion
+
+Crea un usuario y un pedido asociado utilizando una transacción para asegurar la consistencia de los datos.
+
+Actualizar usuario
+PUT /usuarios/:id
+
+Permite modificar la información de un usuario existente.
+
+Eliminar usuario
+DELETE /usuarios/:id
+
+Elimina un usuario del sistema después de validar su existencia.
+
+Transacciones
+
+Para proteger operaciones críticas se implementó el uso de transacciones con Sequelize.
+
+La operación crearUsuarioConPedido realiza dos acciones consecutivas:
+
+Crear un usuario
+Crear un pedido asociado
+
+Si alguna operación falla, se ejecuta un rollback para evitar datos inconsistentes.
+
+Ejemplo conceptual:
+
+BEGIN TRANSACTION
+crear usuario
+crear pedido
+COMMIT
+
+Si ocurre un error:
+
+ROLLBACK
+
+Esto garantiza la integridad de la base de datos.
+
+Consulta con relaciones
+
+Se implementó una ruta que permite obtener usuarios junto con sus pedidos.
+
+GET /usuarios-pedidos
+
+Esta consulta utiliza la opción include de Sequelize para traer los datos relacionados en una sola consulta.
+
+Ejemplo de respuesta:
+
+{
+  "id": 1,
+  "nombre": "Juan",
+  "pedidos": [
+    {
+      "id": 1,
+      "producto": "Laptop",
+      "precio": 1500
+    }
+  ]
+}
+Ventajas del uso de ORM
+
+Se utilizó Sequelize como ORM para simplificar la interacción con la base de datos.
+
+Entre sus ventajas:
+
+Permite trabajar con modelos en JavaScript en lugar de SQL manual
+Facilita la definición de relaciones entre tablas
+Mejora la legibilidad y mantenimiento del código
+Reduce errores en las consultas
+
 

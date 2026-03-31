@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Usuarios</title>
+</head>
+<body>
+
+<h1>Lista de Usuarios</h1>
+
+<table border="1">
+<thead>
+<tr>
+<th>ID</th>
+<th>Nombre</th>
+<th>Email</th>
+</tr>
+</thead>
+
+<tbody id="tablaUsuarios"></tbody>
+
+</table>
+
+<script>
+
+fetch("/usuarios")
+.then(res => res.json())
+.then(data => {
+
+    const tabla = document.getElementById("tablaUsuarios");
+
+    data.forEach(usuario => {
+
+        tabla.innerHTML += `
+        <tr>
+            <td>${usuario.id}</td>
+            <td>${usuario.nombre}</td>
+            <td>${usuario.email}</td>
+        </tr>
+        `;
+
+    });
+
+});
+
+</script>
+
+</body>
+</html>
