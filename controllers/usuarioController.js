@@ -10,37 +10,58 @@ import Pedido from "../models/Pedido.js";
 //importar fs
 import fs from "fs";
 
-//controlador para obtener todos los usuarios
-export const obtenerUsuarios = async(req, res)=>{
+import bcrypt from "bcryptjs";
 
-    try{
+//controlador para crear un usuario
+export const crearUsuario = async (req, res) => {
+  try {
+    const { nombre, email, password, rol } = req.body;
 
-        //obtener query params
-        const {nombre} = req.query;
-
-        //filtro opcional
-        const where = {};
-
-        if(nombre){
-            where.nombre = nombre;
-        }
-
-        const usuarios = await Usuario.findAll({
-            where,
-            attributes:{
-                exclude:["password"]
-            }
-        });
-
-        res.json(usuarios);
-
-    }catch(error){
-
-        res.status(500).json({
-            mensaje:"Error al obtener usuarios"
-        });
-
+    // Validar datos mínimos
+    if (!nombre || !email || !password) {
+      return res.status(400).json({ mensaje: "Faltan datos del usuario" });
     }
+
+    // Encriptar password
+    const hash = await bcrypt.hash(password, 10);
+
+    const nuevoUsuario = await Usuario.create({
+      nombre,
+      email,
+      password: hash,
+      rol: rol || "usuario" // rol por defecto "usuario"
+    });
+
+    res.json({ mensaje: "Usuario creado", usuario: nuevoUsuario });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Error al crear usuario" });
+  }
+};
+
+//controlador para obtener todos los usuarios
+export const obtenerUsuarios = async (req, res) => {
+  try {
+    let usuarios;
+
+    if (req.usuario.rol === "admin") {
+      // Admin ve todos los usuarios, incluyendo fotoPerfil, sin password
+      usuarios = await Usuario.findAll({
+        attributes: ["id", "nombre", "email", "rol", "fotoPerfil"] // ✅ solo los campos necesarios
+      });
+    } else {
+      // Usuario normal ve solo su info
+      usuarios = await Usuario.findAll({
+        where: { id: req.usuario.id },
+        attributes: ["id", "nombre", "email", "rol", "fotoPerfil"] // ✅ incluir fotoPerfil
+      });
+    }
+
+    res.json(usuarios);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Error al obtener usuarios" });
+  }
 };
 
 //controlador para actualizar un usuario
@@ -96,6 +117,24 @@ export const eliminarUsuario = async(req, res)=>{
             mensaje:"Error al eliminar usuario"
         });
     }
+};
+
+//eliminar usuario como admin
+export const eliminarUsuarioAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ mensaje: "Usuario no encontrado" });
+    }
+
+    await usuario.destroy();
+    res.json({ mensaje: "Usuario eliminado correctamente" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Error al eliminar usuario" });
+  }
 };
 
 

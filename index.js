@@ -1,96 +1,163 @@
-// importar el framework express para crear el servidor
+// IMPORTACIONES
+// framework para crear el servidor
 import express from "express";
 
-//importar dotenv para manejar variables de entorno
+// variables de entorno
 import dotenv from "dotenv";
 
-//importar la conexion a la base de datos
+// conexión a base de datos
 import conexion from "./config/db.js";
 
-//importar el modelo Usuario
+//importar bcrypt
+import bcrypt from "bcryptjs";
+
+// modelos
 import Usuario from "./models/Usuario.js";
-
-//importar el modelo Pedido
 import Pedido from "./models/Pedido.js";
+import Archivo from "./models/archivo.js";
 
-//importar las rutas del servidor desde la carpeta routes
-import rutas from "./routes/routes.js";
-
-//importar rutas
+// rutas
+import rutas from "./routes/routes.js"; // rutas generales
 import usuarioRoutes from "./routes/usuarioRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
 
+// middleware para permitir conexión con frontend
+import cors from "cors";
 
+// CONFIGURACIÓN INICIAL
 
-//cargar las variables definidas en el archivo .env
+// cargar variables de entorno
 dotenv.config();
 
-//crear la aplicacion de express
+// crear aplicación
 const app = express();
 
-//middleware para leer JSON
+// definir puerto
+const PORT = process.env.PORT || 3000;
+
+// MIDDLEWARES
+// permitir peticiones desde frontend (HTML, Postman, etc)
+app.use(cors());
+
+// permitir recibir JSON en las peticiones
 app.use(express.json());
 
-//definir el puerto desde las variables de entorno
-//si no existe, se utilizara el puerto 3000 por defecto
-const PORT = process.env.PORT || 3000;
+// servir archivos estáticos (login.html, dashboard, etc)
+app.use(express.static("public"));
+
+// servir archivos subidos (uploads)
+app.use("/uploads", express.static("uploads"));
+
 
 // RELACIONES ENTRE MODELOS
 
-
-//un usuario tiene muchos pedidos
-Usuario.hasMany(Pedido,{
-    foreignKey:"usuarioId"
+// un usuario tiene muchos pedidos
+Usuario.hasMany(Pedido, {
+  foreignKey: "usuarioId"
 });
 
-//un pedido pertenece a un usuario
-Pedido.belongsTo(Usuario,{
-    foreignKey:"usuarioId"
+// un pedido pertenece a un usuario
+Pedido.belongsTo(Usuario, {
+  foreignKey: "usuarioId"
 });
 
-//base de datos
-try{
-    //force:true borra y crea tablas nuevamente
-    await conexion.sync({force:true});
+// relaciones
+Usuario.hasMany(Archivo, { foreignKey: "usuarioId" });
+Archivo.belongsTo(Usuario, { foreignKey: "usuarioId" });
+
+
+// CONEXIÓN A BASE DE DATOS
+
+const iniciarDB = async () => {
+  try {
+
+    
+    await conexion.sync();
 
     console.log("Base de datos conectada");
 
-    //crear Usuarios de prueba
+// verificar si existe admin
+const adminExistente = await Usuario.findOne({
+  where: { email: "admin@admin.com"}
+});
+
+if (!adminExistente){
+  const passwordHash = await bcrypt.hash("admin123",10);
+
+  await Usuario.create({
+    nombre: "Admin",
+    email: "admin@admin.com",
+    password: passwordHash,
+    rol: "admin"
+  });
+
+  console.log("✅ Admin creado correctamente");
+}
+
+//  MOSTRAR SIEMPRE
+console.log("\n==============================");
+console.log("🔐 CREDENCIALES DE PRUEBA");
+console.log("==============================");
+console.log("Email: admin@admin.com");
+console.log("Password: admin123");
+console.log("==============================\n");
+
+
+    // crear usuarios de prueba
+    const usuarios = await Usuario.count();
+    if (usuarios === 0) {
     await Usuario.bulkCreate([
-        {
-            nombre:"Juan",
-            email:"juan@gmail.com",
-            password:"1234"
-        },
-        {
-            nombre:"Maria",
-            email:"maria@gmail.com",
-            password: 1234
-        },
-        {
-            nombre: "Pedro",
-            email:"pedro@gmail.com",
-            password: 12345
-        }
+      
+      {
+        nombre: "Juan",
+        email: "juan@gmail.com",
+        password: await bcrypt.hash("1234", 10),
+        rol: "usuario"
+      },
+      {
+        nombre: "Maria",
+        email: "maria@gmail.com",
+        password: await bcrypt.hash("1234", 10),
+        rol:"usuario"
+      },
+      {
+        nombre: "Pedro",
+        email: "pedro@gmail.com",
+        password: await bcrypt.hash("12345", 10),
+        rol: "usuario"
+      }
     ]);
 
     console.log("Usuarios de prueba creados");
+    }
 
-}catch(error){
+  } catch (error) {
     console.error("Error en la base de datos", error);
-}
+  }
+};
 
-//usar las rutas definidad en el archivo routes.js
-//todas las rutas del proyecto se gestionaran desde ese archivco
+// RUTAS
+
+// rutas base del proyecto (si las usas)
 app.use("/", rutas);
 
-app.use("/", usuarioRoutes);
+// todas las rutas REST bajo /api
+app.use("/api", usuarioRoutes); // CRUD usuarios
+app.use("/api", authRoutes);    // login JWT
+app.use("/api", uploadRoutes);  // subida de archivos
 
-//middleware para servir archivos estaticos desde la carpeta public
-//esto permite accder a archivos HTML, CSS O JS desde el navegador
-app.use(express.static("public"));
+// INICIO DEL SERVIDOR
 
+const iniciarServidor = async () => {
+  // primero conectamos la base de datos
+  await iniciarDB();
 
-//iniciar el servidor y dejarlo escuchando en el puerto definido
-app.listen(PORT, ()=>{
+  // luego levantamos el servidor
+  app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
-});
+  });
+};
+
+// ejecutar servidor
+iniciarServidor();

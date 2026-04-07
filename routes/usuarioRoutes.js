@@ -1,33 +1,33 @@
-//importar express 
 import express from "express";
+import { verificarToken } from "../middlewares/authMiddleware.js";
+import { permit } from "../middlewares/roleMiddleware.js";
 
+import {
+  crearUsuario,
+  obtenerUsuarios,
+  actualizarUsuario,
+  eliminarUsuario,
+  crearUsuarioConPedido,
+  obtenerUsuariosConPedidos
+} from "../controllers/usuarioController.js";
 
-//importar controladores
-import { obtenerUsuarios,
-    actualizarUsuario,
-    eliminarUsuario,
-    crearUsuarioConPedido,
-    obtenerUsuariosConPedidos
-    
- } from "../controllers/usuarioController.js";
+const router = express.Router();
 
- //crear router
- const router = express.Router();
+// Obtener usuarios
+// ✔ Admin ve todos, usuario normal ve solo su info
+router.get("/usuarios", verificarToken, permit("usuario", "admin"), obtenerUsuarios);
 
- //ruta para obtener usuarios
- router.get("/usuarios", obtenerUsuarios);
+// Crear usuario
+router.post("/usuarios", crearUsuario);
 
- //ruta para actualizar usuarios
- router.put("/usuarios/:id", actualizarUsuario);
+// Actualizar usuario
+router.put("/usuarios/:id", verificarToken, permit("admin"), actualizarUsuario);
 
- //ruta para eliminar usuario
- router.delete("/usuarios/:id", eliminarUsuario);
+// Eliminar usuario (solo admin)
+router.delete("/usuarios/:id", verificarToken, permit("admin"), eliminarUsuario);
 
- //ruta para usuarios con pedido
- router.post("/usuarios-transaccion", crearUsuarioConPedido);
+// Usuarios con pedido
+router.post("/usuarios-transaccion", crearUsuarioConPedido);
+router.get("/usuarios-pedidos", obtenerUsuariosConPedidos);
 
- //ruta para obtener usuarios con pedido
- router.get("/usuarios-pedidos", obtenerUsuariosConPedidos);
-
- //exportar router
- export default router;
+export default router;

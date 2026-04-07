@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Crear Usuario</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .form-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-top: 80px;
+    }
+
+    .form-box {
+      width: 350px;
+    }
+
+    .form-box h2 {
+      text-align: center;
+    }
+
+    .back-link {
+      display: block;
+      margin-bottom: 10px;
+      text-decoration: none;
+      color: #007bff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="form-wrapper">
+
+  <div class="card form-box">
+
+    <a href="dashboard.html" class="back-link">⬅ Volver</a>
+
+    <h2>Crear Usuario</h2>
+
+    <input id="nombre" placeholder="Nombre">
+    <input id="email" placeholder="Email">
+    <input id="password" placeholder="Password">
+
+    <button class="btn-success" onclick="crear()">Crear Usuario</button>
+
+  </div>
+
+</div>
+
+<script>
+const crear = async () => {
+  const nombre = document.getElementById("nombre").value;
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  if (!nombre || !email || !password) {
+    alert("Completa todos los campos");
+    return;
+  }
+
+  await fetch("http://localhost:3000/api/usuarios", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ nombre, email, password })
+  });
+
+  alert("Usuario creado correctamente");
+
+  // limpiar inputs
+  document.getElementById("nombre").value = "";
+  document.getElementById("email").value = "";
+  document.getElementById("password").value = "";
+};
+</script>
+
+</body>
+</html>

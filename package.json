@@ -1,7 +1,7 @@
 {
   "name": "gestion_usuarios_y_datos",
   "version": "1.0.0",
-  "description": "",
+  "description": "Este proyecto implementa un servidor básico utilizando Node.js y Express. El objetivo es servir contenido web, crear rutas públicas y registrar accesos a ciertas rutas mediante el sistema de archivos.",
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -13,7 +13,12 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "dotenv": "^17.3.1",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.1",
+    "express-fileupload": "^1.5.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.1.1",
     "pg": "^8.20.0",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8"
@@ -21,5 +26,13 @@
   "devDependencies": {
     "express": "^5.2.1",
     "nodemon": "^3.1.14"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cotteee/backend-modulo7.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cotteee/backend-modulo7/issues"
+  },
+  "homepage": "https://github.com/Cotteee/backend-modulo7#readme"
 }

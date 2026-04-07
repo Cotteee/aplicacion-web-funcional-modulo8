@@ -12,6 +12,11 @@ const Usuario = conexion.define("Usuario",{
         allowNull:false
     },
 
+    rol: {
+  type: DataTypes.STRING,
+  defaultValue: "usuario" // por defecto
+},
+
     //campo email
     email:{
         type: DataTypes.STRING,
@@ -23,8 +28,13 @@ const Usuario = conexion.define("Usuario",{
     password:{
         type: DataTypes.STRING,
         allowNull: false
-    }
+    },
+     fotoPerfil: {
+    type: DataTypes.STRING,  // ruta de la foto
+    allowNull: true
+  }
 });
+
 
 //exportamos el modelo
 export default Usuario;

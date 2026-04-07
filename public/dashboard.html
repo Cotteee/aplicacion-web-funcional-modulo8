@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+body { font-family: Arial, sans-serif; background-color: #f4f6f8; margin:0; padding:0; }
+.container { max-width: 900px; margin: 20px auto; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.usuario-item, .archivo-card { padding: 8px; border-bottom: 1px solid #eee; display:flex; justify-content: flex-start; align-items: center; gap:10px; }
+.usuario-item img { width:50px; height:50px; border-radius:50%; object-fit:cover; }
+.archivo-card img { width:120px; height:120px; border-radius:5px; object-fit:cover; margin-bottom:5px; }
+.nav a { margin-right: 10px; text-decoration: none; }
+.btn-danger { background-color: #e74c3c; color: white; border: none; padding: 5px 10px; cursor:pointer; border-radius:5px; }
+.btn-danger:disabled { background-color: #aaa; cursor:not-allowed; }
+.subir-form { margin-bottom: 15px; }
+.flex { display:flex; align-items:center; gap:10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h2>Dashboard</h2>
+    <button id="logoutBtn" class="btn-danger">Cerrar sesión</button>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <a href="crearUsuario.html">➕ Crear Usuario</a>
+  </div>
+
+  <!-- SUBIR FOTO DE PERFIL -->
+  <div class="subir-form">
+    <h3>Subir foto de perfil</h3>
+    <input type="file" id="inputFotoPerfil">
+    <button id="btnSubirFoto">Subir foto</button>
+  </div>
+
+  <!-- SUBIR ARCHIVO -->
+  <div class="subir-form">
+    <h3>Subir archivo</h3>
+    <input type="file" id="inputArchivo">
+    <button id="btnSubirArchivo">Subir archivo</button>
+  </div>
+
+  <!-- GRID -->
+  <div class="grid">
+
+    <!-- USUARIOS -->
+    <div class="card">
+      <h3>Usuarios</h3>
+      <div id="listaUsuarios"></div>
+    </div>
+
+    <!-- ARCHIVOS -->
+    <div class="card">
+      <h3>Archivos</h3>
+      <div id="archivos"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+if (!token) window.location.href = "login.html";
+
+let payload;
+try {
+  payload = JSON.parse(atob(token.split(".")[1]));
+} catch {
+  payload = { rol: null, id: null };
+}
+
+// =======================
+// CARGAR USUARIOS CON FOTO DE PERFIL
+// =======================
+const cargarUsuarios = async () => {
+  try {
+    const res = await fetch("http://localhost:3000/api/usuarios", {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await res.json();
+
+    const cont = document.getElementById("listaUsuarios");
+    cont.innerHTML = "";
+
+    data.forEach(u => {
+      const div = document.createElement("div");
+      div.classList.add("usuario-item", "flex");
+
+      // Foto de perfil o placeholder
+      const fotoUrl = u.fotoPerfil
+        ? `http://localhost:3000${u.fotoPerfil}`
+        : "https://via.placeholder.com/50";
+
+      div.innerHTML = `
+        <img src="${fotoUrl}" alt="Foto de ${u.nombre}">
+        <span>${u.nombre} - ${u.email}</span>
+        <button class="btn-danger">Eliminar</button>
+      `;
+
+      const btn = div.querySelector("button");
+      if (payload.rol !== "admin") btn.style.display = "none";
+
+      btn.onclick = async () => {
+        if (!confirm("¿Eliminar usuario?")) return;
+        await fetch(`http://localhost:3000/api/usuarios/${u.id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        cargarUsuarios();
+        cargarArchivos();
+      };
+
+      cont.appendChild(div);
+    });
+
+  } catch (err) {
+    console.error("Error cargando usuarios:", err);
+  }
+};
+
+// =======================
+// CARGAR ARCHIVOS
+// =======================
+const cargarArchivos = async () => {
+  try {
+    const res = await fetch("http://localhost:3000/api/archivos", {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const archivos = await res.json();
+
+    const cont = document.getElementById("archivos");
+    cont.innerHTML = "";
+
+    archivos.forEach(a => {
+      const div = document.createElement("div");
+      div.classList.add("archivo-card", "flex");
+
+      // La ruta completa ya viene de la DB (a.ruta)
+      div.innerHTML = `
+        <img src="http://localhost:3000${a.ruta}" alt="${a.archivo}">
+        <span>${a.archivo}</span>
+        <button class="btn-danger">Eliminar</button>
+      `;
+
+      const btn = div.querySelector("button");
+      if (payload.rol !== "admin") btn.style.display = "none";
+
+      btn.onclick = async () => {
+        if (!confirm("¿Eliminar archivo?")) return;
+        await fetch(`http://localhost:3000/api/archivos/${a.id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        cargarArchivos();
+      };
+
+      cont.appendChild(div);
+    });
+
+  } catch (err) {
+    console.error("Error cargando archivos:", err);
+  }
+};
+
+// =======================
+// SUBIR FOTO DE PERFIL
+// =======================
+document.getElementById("btnSubirFoto").onclick = async () => {
+  const input = document.getElementById("inputFotoPerfil");
+  if (!input.files.length) return alert("Seleccione una foto");
+
+  const formData = new FormData();
+  formData.append("perfil", input.files[0]);
+
+  try {
+    const res = await fetch("http://localhost:3000/api/upload/perfil", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+
+    alert("Foto de perfil subida correctamente");
+    input.value = "";
+    cargarUsuarios();
+  } catch (err) {
+    console.error("Error subiendo foto:", err);
+  }
+};
+
+// =======================
+// SUBIR ARCHIVO
+// =======================
+document.getElementById("btnSubirArchivo").onclick = async () => {
+  const input = document.getElementById("inputArchivo");
+  if (!input.files.length) return alert("Seleccione un archivo");
+
+  const formData = new FormData();
+  formData.append("archivo", input.files[0]);
+
+  try {
+    const res = await fetch("http://localhost:3000/api/upload/archivo", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+
+    alert("Archivo subido correctamente");
+    input.value = "";
+    cargarArchivos();
+  } catch (err) {
+    console.error("Error subiendo archivo:", err);
+  }
+};
+
+// =======================
+// INICIO
+// =======================
+cargarUsuarios();
+cargarArchivos();
+
+// =======================
+// LOGOUT
+// =======================
+document.getElementById("logoutBtn").onclick = () => {
+  localStorage.removeItem("token");
+  window.location.href = "login.html";
+};
+</script>
+
+</body>
+</html>

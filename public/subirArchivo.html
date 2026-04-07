@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h2>Subir Archivo</h2>
+
+    <input type="file" id="archivo">
+
+    <button class="btn-primary" onclick="subir()">Subir</button>
+  </div>
+</div>
+
+<script>
+const subir = async () => {
+  const formData = new FormData();
+  formData.append("archivo", archivo.files[0]);
+
+  await fetch("http://localhost:3000/api/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  alert("Archivo subido");
+};
+</script>
+
+</body>
+</html>
