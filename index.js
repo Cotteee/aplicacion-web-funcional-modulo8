@@ -37,14 +37,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // MIDDLEWARES
+// servir archivos estáticos (login.html, dashboard, etc)
+app.use(express.static("public"));
+
 // permitir peticiones desde frontend (HTML, Postman, etc)
 app.use(cors());
 
 // permitir recibir JSON en las peticiones
 app.use(express.json());
-
-// servir archivos estáticos (login.html, dashboard, etc)
-app.use(express.static("public"));
 
 // servir archivos subidos (uploads)
 app.use("/uploads", express.static("uploads"));
@@ -139,7 +139,7 @@ console.log("==============================\n");
 
 // RUTAS
 
-// rutas base del proyecto (si las usas)
+// rutas base del proyecto 
 app.use("/", rutas);
 
 // todas las rutas REST bajo /api
